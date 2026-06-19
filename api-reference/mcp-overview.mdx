@@ -1,0 +1,44 @@
+---
+title: "MCP Overview"
+description: "The Audity Model Context Protocol endpoint and its tool catalog."
+---
+
+`POST /api/mcp` is an [MCP](https://modelcontextprotocol.io) endpoint speaking
+JSON-RPC 2.0 over Streamable HTTP. It exposes the full Audity tool catalog
+(100+ tools) to any MCP-capable client (Claude, Cursor, custom agents).
+
+Authenticate exactly like the REST API — `Authorization: Bearer aky_...`.
+
+## Methods
+
+- `tools/list` — enumerate available tools with their JSON Schemas.
+- `tools/call` — invoke a tool by `name` with `arguments`.
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+  "params": { "name": "audity_get_credits", "arguments": {} } }
+```
+
+Tool-level errors are returned as a structured `{ "error", "code" }` payload
+inside a `200` response (MCP convention), not as an HTTP error.
+
+## Tool categories & scopes
+
+| Category | Naming | Scope | Examples |
+| --- | --- | --- | --- |
+| **Read** | `audity_list_*`, `audity_get_*` | `read` | `audity_list_projects`, `audity_get_business_analysis`, `audity_get_credits` |
+| **Write** | create / update / archive / restore / delete | `write` | `audity_create_assessment_config`, `audity_archive_lead`, `audity_duplicate_readylink` |
+| **Generate** | `audity_enqueue_*` | `generate` | `audity_enqueue_document_analysis`, `audity_enqueue_web_research`, `audity_enqueue_opportunity_matrix` |
+
+Read tools are bound to the calling token's owner (tenant-isolated). Generation
+tools enqueue asynchronous jobs — poll them with `audity_get_job` /
+`GET /api/agent/jobs/{id}` — and are subject to daily spend caps.
+
+## Safety model
+
+- Every tool requires the matching scope; insufficient scope returns
+  `INSUFFICIENT_SCOPE`.
+- Per-minute rate limits apply per tier; over-limit calls return
+  `RATE_LIMIT_EXCEEDED`.
+- Generation respects daily credit/USD caps and per-job idempotency, so retries
+  never double-charge.
