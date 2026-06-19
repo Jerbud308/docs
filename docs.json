@@ -59,7 +59,8 @@
             "pages": [
               "api-reference/introduction",
               "api-reference/agent-quickstart",
-              "api-reference/mcp-overview"
+              "api-reference/mcp-overview",
+              "api-reference/capabilities"
             ]
           },
           {

@@ -1,0 +1,61 @@
+---
+title: "Capabilities"
+description: "Everything an agent or integration can do via the Audity Agent API — the full tool catalog."
+---
+
+The Agent API exposes **104 MCP tools** plus REST endpoints. Each tool requires a
+token scope: <Tooltip tip="List and fetch">🟢 read</Tooltip>,
+<Tooltip tip="Create / update / delete">🟡 write</Tooltip>, or
+<Tooltip tip="Run AI generation jobs">🔵 generate</Tooltip>. Invoke any tool via
+`tools/call` on `POST /api/mcp`, or point an MCP client (Claude, Cursor) at
+`https://app.auditynow.com/api/mcp`.
+
+## Projects — the audit lifecycle
+- 🟢 `list_projects`, `get_project_analysis`, `get_project_opportunities`, `get_business_analysis`, `get_project_intake`, `get_navigation_status`, `get_project_export`, `list_project_versions`, `get_safeguard_check`
+- 🟡 `update_project`, `archive_project`, `restore_project`, `create_intake`, `update_intake`, `write_business_analysis`, `export_project_json`
+
+## Leads & pipeline
+- 🟢 `list_leads`, `get_lead`, `get_lead_intelligence`, `get_assessment_results`, `get_prospect_research`
+- 🟡 `archive_lead`, `restore_lead`, `convert_lead`, `generate_call_brief`
+
+## ReadyLinks (survey distribution)
+- 🟢 `list_readylinks`, `get_readylink`, `get_readylink_analytics`
+- 🟡 `duplicate_readylink` (+ create/delete via REST `/api/agent/readylinks`)
+
+## Assessments & questionnaires
+- 🟢 `list_assessment_configs`, `get_assessment_config`, `get_project_questionnaires`
+- 🟡 `add_assessment_question`, `update_assessment_question`, `delete_assessment_question`, `reorder_assessment_questions`, `duplicate_assessment_template`
+
+## Opportunities, ROI & deliverables
+- 🟢 `get_project_opportunities`, `get_opportunity_matrix`, `get_roi_calculations`, `get_deliverables`, `get_strategic_frameworks`
+- 🟡 `add_opportunity`, `edit_opportunity`, `select_opportunities`, `create_roi_calculation`, `update_roi_calculation`
+
+## Stakeholders & interviews
+- 🟢 `list_stakeholders`, `list_stakeholder_questionnaires`, `list_interview_sessions`, `get_interview_session`, `list_interviewees`
+- 🟡 `create_stakeholder`, `update_stakeholder`, `create_interview_session`, `update_interview_session`, `edit_discovery_agenda`
+
+## Documents & reports
+- 🟢 `list_project_documents`, `get_document` (signed download URL), `get_final_report`, `get_pdf_status`, `get_gamma_status`, `get_web_research`
+- 🟡 `update_document_metadata`, `compile_final_report`
+
+<Note>Document **upload** is on the near-term roadmap — agents can currently read, analyze, and manage documents, but file upload via the API is being added next.</Note>
+
+## AI generation (async background jobs)
+Enqueue a job, then poll with 🟢 `get_job` / `list_jobs`.
+- 🔵 `enqueue_document_analysis`, `enqueue_interview_analysis`, `enqueue_analyze_with_interviews`, `enqueue_opportunity_matrix`, `enqueue_deliverable_document`, `enqueue_discovery_agenda`, `enqueue_questionnaire_generation`, `enqueue_stakeholder_memos`, `enqueue_intake_prefill`, `enqueue_web_research`, `enqueue_prospect_research`, `enqueue_gamma_deck`, `enqueue_pdf_generation`
+
+## Nucleus — memory, capture & CRM
+- 🟢 `list_memories`, `list_captures`, `list_insights`, `list_contacts`, `list_nucleus_activity`, `list_project_activity`
+- 🟡 `create_memory`, `update_memory`, `create_note_capture`, `dismiss_insight`, `create_contact`, `update_contact`
+
+## Account & billing
+- 🟢 `get_credits`, `get_tier`, `get_subscription`, `get_usage`, `get_billing_history`, `get_ai_preference`
+- 🟡 `update_ai_preference`
+
+## Org, team, firm & webhooks
+- 🟢 `list_team_members`, `get_org_settings`, `get_firm_profile`, `get_webhook_config`
+- 🟡 `update_org_settings`, `update_firm_profile`
+
+## Notes
+- **`convert_lead`** (lead → full audit project) is implemented but currently runs in **mock mode** in production behind the `AGENT_REAL_LEAD_CONVERT_ENABLED` flag (off by default): it returns a realistic response shape without spending the 1000-credit cost or creating a real audit. The real money-path (idempotent credit debit + atomic claim) is built and tested; the flag flips it live.
+- All tools are tenant-isolated, scope-enforced, rate-limited, and subject to daily spend caps.
