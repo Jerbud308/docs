@@ -1,0 +1,76 @@
+---
+title: "Agent API Quickstart"
+description: "Authenticate with a Personal Access Token and make your first calls to the Audity Agent API."
+---
+
+The Audity Agent API gives AI operators and integrations the same capabilities a
+consultant has in the app — read data, make changes, and run AI generation —
+over a clean REST surface plus a Model Context Protocol (MCP) endpoint.
+
+## 1. Get a Personal Access Token (PAT)
+
+In the Audity dashboard, go to **Settings → API Tokens** and create a token.
+Choose the scopes you need:
+
+| Scope | Grants |
+| --- | --- |
+| `read` | List and fetch resources (ReadyLinks, configs, leads, projects, jobs…) |
+| `write` | Create, update, delete resources |
+| `generate` | Run AI generation (audit analysis, web research, deliverables…) |
+
+Your token is shown **once** at creation and starts with `aky_`. Store it
+securely.
+
+## 2. Authenticate
+
+Send the token as a bearer credential on every request:
+
+```bash
+curl https://app.auditynow.com/api/agent/readylinks \
+  -H "Authorization: Bearer aky_your_token_here" \
+  -H "Accept: application/json"
+```
+
+A successful response:
+
+```json
+{ "data": { "readylinks": [ /* ... */ ], "activeCount": 1, "tierLimit": 3 } }
+```
+
+## 3. Call the MCP endpoint
+
+The MCP endpoint at `POST /api/mcp` exposes the full tool catalog (100+ tools)
+over JSON-RPC. List the tools:
+
+```bash
+curl -X POST https://app.auditynow.com/api/mcp \
+  -H "Authorization: Bearer aky_your_token_here" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Call a tool:
+
+```bash
+curl -X POST https://app.auditynow.com/api/mcp \
+  -H "Authorization: Bearer aky_your_token_here" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call",
+       "params":{"name":"audity_list_projects","arguments":{"limit":10}}}'
+```
+
+See [MCP Overview](/api-reference/mcp-overview) for the tool catalog.
+
+## Errors, limits, and safety
+
+- **Auth failures** return `401` with a machine-readable `code` (e.g. `AUTH_REQUIRED`).
+- **Rate limits** are per-minute, per-token, by tool tier (read / write / generate).
+  Over-limit calls return `429 RATE_LIMIT_EXCEEDED` (REST) or a structured
+  `RATE_LIMIT_EXCEEDED` error in the MCP response body.
+- **Spend** is bounded by daily caps; AI generation may return `402`
+  (`INSUFFICIENT_CREDITS` / `DAILY_SPEND_CAP`) and large inputs may return `413`.
+
+All handled failures return `{ "error": "...", "code": "..." }` so clients can
+branch on `code`.

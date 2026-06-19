@@ -1,217 +1,173 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "OpenAPI Plant Store",
-    "description": "A sample API that uses a plant store as an example to demonstrate features in the OpenAPI specification",
-    "license": {
-      "name": "MIT"
-    },
-    "version": "1.0.0"
+    "title": "Audity Agent API",
+    "description": "Programmatic access to Audity for AI operators and integrations. Authenticate with a Personal Access Token (PAT, prefix `aky_`) via the `Authorization: Bearer` header. Every operation requires one of the scopes `read`, `write`, or `generate`. There is also a Model Context Protocol (MCP) endpoint at `POST /api/mcp` exposing the full tool catalog.",
+    "version": "1.0.0",
+    "contact": { "name": "Audity", "url": "https://auditynow.com" }
   },
-  "servers": [
-    {
-      "url": "http://sandbox.mintlify.com"
-    }
-  ],
-  "security": [
-    {
-      "bearerAuth": []
-    }
-  ],
+  "servers": [{ "url": "https://app.auditynow.com", "description": "Production" }],
+  "security": [{ "bearerAuth": [] }],
   "paths": {
-    "/plants": {
+    "/api/agent/readylinks": {
       "get": {
-        "description": "Returns all plants from the system that the user has access to",
+        "summary": "List ReadyLinks",
+        "description": "List the authenticated user's ReadyLinks (survey distribution links). Scope: `read`.",
+        "operationId": "listReadyLinks",
         "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "description": "The maximum number of results to return",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 500, "default": 50 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["created_at", "updated_at", "name", "is_active"] } },
+          { "name": "sortOrder", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"] } }
         ],
         "responses": {
-          "200": {
-            "description": "Plant response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Plant"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
+          "200": { "description": "ReadyLinks list", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "type": "object", "properties": { "readylinks": { "type": "array", "items": { "$ref": "#/components/schemas/ReadyLink" } }, "activeCount": { "type": "integer" }, "tierLimit": { "type": "integer" } } } } } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "post": {
-        "description": "Creates a new plant in the store",
-        "requestBody": {
-          "description": "Plant to add to the store",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewPlant"
-              }
-            }
-          },
-          "required": true
-        },
+        "summary": "Create a ReadyLink",
+        "description": "Create a new ReadyLink. Scope: `write`. Returns 402 `READYLINK_LIMIT_REACHED` if the account is at its tier limit.",
+        "operationId": "createReadyLink",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } } } } },
         "responses": {
-          "200": {
-            "description": "plant response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Plant"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/ReadyLink" } } } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "402": { "description": "Tier limit reached", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
-    "/plants/{id}": {
-      "delete": {
-        "description": "Deletes a single plant based on the ID supplied",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "ID of plant to delete",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
+    "/api/agent/readylinks/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+      "get": {
+        "summary": "Get a ReadyLink",
+        "description": "Scope: `read`.",
+        "operationId": "getReadyLink",
         "responses": {
-          "204": {
-            "description": "Plant deleted",
-            "content": {}
-          },
-          "400": {
-            "description": "unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
+          "200": { "description": "ReadyLink", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/ReadyLink" } } } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "summary": "Delete a ReadyLink",
+        "description": "Scope: `write`.",
+        "operationId": "deleteReadyLink",
+        "responses": {
+          "204": { "description": "Deleted" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
-    }
-  },
-  "webhooks": {
-    "/plant/webhook": {
-      "post": {
-        "description": "Information about a new plant added to the store",
-        "requestBody": {
-          "description": "Plant added to the store",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewPlant"
-              }
-            }
-          }
-        },
+    },
+    "/api/agent/assessment-configs": {
+      "get": {
+        "summary": "List assessment configs",
+        "description": "List assessment configuration templates. Scope: `read`.",
+        "operationId": "listAssessmentConfigs",
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 500, "default": 50 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } },
+          { "name": "isTemplate", "in": "query", "schema": { "type": "string", "enum": ["true", "false"] } }
+        ],
         "responses": {
-          "200": {
-            "description": "Return a 200 status to indicate that the data was received successfully"
-          }
+          "200": { "description": "Configs list", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "type": "object", "properties": { "configs": { "type": "array", "items": { "$ref": "#/components/schemas/AssessmentConfig" } }, "pagination": { "$ref": "#/components/schemas/Pagination" } } } } } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
         }
+      },
+      "post": {
+        "summary": "Create an assessment config",
+        "description": "Scope: `write`.",
+        "operationId": "createAssessmentConfig",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "hiddenQuestions": { "type": "array", "items": { "type": "string" } } } } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/AssessmentConfig" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/agent/assessment-configs/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+      "get": { "summary": "Get an assessment config", "description": "Scope: `read`.", "operationId": "getAssessmentConfig", "responses": { "200": { "description": "Config", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/AssessmentConfig" } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "patch": { "summary": "Update an assessment config", "description": "Scope: `write`.", "operationId": "updateAssessmentConfig", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "name": { "type": "string" }, "hiddenQuestions": { "type": "array", "items": { "type": "string" } } } } } } }, "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/AssessmentConfig" } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "delete": { "summary": "Delete an assessment config", "description": "Scope: `write`.", "operationId": "deleteAssessmentConfig", "responses": { "204": { "description": "Deleted" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" } } }
+    },
+    "/api/agent/leads": {
+      "get": {
+        "summary": "List leads",
+        "description": "List lead-generation survey submissions. Scope: `read`.",
+        "operationId": "listLeads",
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 500, "default": 50 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } }
+        ],
+        "responses": { "200": { "description": "Leads list", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "type": "object" } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/api/agent/leads/{id}/results": {
+      "get": {
+        "summary": "Get lead results",
+        "description": "Retrieve a lead's survey results / AI readiness output. Scope: `read`.",
+        "operationId": "getLeadResults",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Lead results", "content": { "application/json": { "schema": { "type": "object" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/agent/projects/{id}/audit-analysis/async": {
+      "post": {
+        "summary": "Enqueue audit analysis (async generation)",
+        "description": "Enqueue an AI audit-analysis job for a project. Scope: `generate`. Subject to daily spend caps (402 `DAILY_SPEND_CAP` / `INSUFFICIENT_CREDITS`) and content/size ceilings (413 `VALIDATION_ERROR`). Returns 422 `PREREQUISITE_MISSING` if the project has no document or interview analysis yet. Poll the returned job via `GET /api/agent/jobs/{id}`.",
+        "operationId": "enqueueAuditAnalysis",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": {
+          "202": { "description": "Job enqueued", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "type": "object", "properties": { "jobId": { "type": "string", "format": "uuid" } } } } } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "402": { "description": "Insufficient credits or daily spend cap reached", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "413": { "description": "Content too large for analysis", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "422": { "description": "Prerequisite missing", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/agent/jobs/{id}": {
+      "get": {
+        "summary": "Get job status",
+        "description": "Fetch the status/result of an async job. Scope: `read`.",
+        "operationId": "getJob",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Job", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Job" } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/mcp": {
+      "post": {
+        "summary": "MCP endpoint (JSON-RPC / Streamable HTTP)",
+        "description": "Model Context Protocol endpoint exposing the full Audity tool catalog (100+ tools). Speaks JSON-RPC 2.0 over Streamable HTTP. Use `tools/list` to enumerate tools and `tools/call` to invoke one. Tool scopes: read tools (`audity_list_*`, `audity_get_*`) need `read`; mutating tools need `write`; `audity_enqueue_*` generation tools need `generate`. Tool-level errors are returned as a structured `{ error, code }` payload inside a 200 response (e.g. `RATE_LIMIT_EXCEEDED`, `INSUFFICIENT_CREDITS`, `NOT_FOUND`, `INVALID_ARGUMENTS`).",
+        "operationId": "mcp",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["jsonrpc", "method"], "properties": { "jsonrpc": { "type": "string", "enum": ["2.0"] }, "id": { "type": ["integer", "string"] }, "method": { "type": "string", "enum": ["tools/list", "tools/call"] }, "params": { "type": "object", "properties": { "name": { "type": "string" }, "arguments": { "type": "object" } } } } }, "examples": { "list": { "summary": "List tools", "value": { "jsonrpc": "2.0", "id": 1, "method": "tools/list" } }, "call": { "summary": "Call a tool", "value": { "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "audity_list_readylinks", "arguments": { "limit": 10 } } } } } } } },
+        "responses": { "200": { "description": "JSON-RPC result (or structured tool error)", "content": { "application/json": { "schema": { "type": "object" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     }
   },
   "components": {
-    "schemas": {
-      "Plant": {
-        "required": [
-          "name"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "description": "The name of the plant",
-            "type": "string"
-          },
-          "tag": {
-            "description": "Tag to specify the type",
-            "type": "string"
-          }
-        }
-      },
-      "NewPlant": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Plant"
-          },
-          {
-            "required": [
-              "id"
-            ],
-            "type": "object",
-            "properties": {
-              "id": {
-                "description": "Identification number of the plant",
-                "type": "integer",
-                "format": "int64"
-              }
-            }
-          }
-        ]
-      },
-      "Error": {
-        "required": [
-          "error",
-          "message"
-        ],
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "message": {
-            "type": "string"
-          }
-        }
-      }
-    },
     "securitySchemes": {
-      "bearerAuth": {
-        "type": "http",
-        "scheme": "bearer"
-      }
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "Audity PAT (aky_...)", "description": "Personal Access Token. Create one in Settings → API Tokens. Send as `Authorization: Bearer aky_...`." }
+    },
+    "responses": {
+      "Unauthorized": { "description": "Missing or invalid PAT, or the API is not enabled for this token.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "NotFound": { "description": "Resource not found or not owned by the caller.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "BadRequest": { "description": "Invalid arguments.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "RateLimited": { "description": "Per-minute rate limit exceeded for this token's tool tier.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    },
+    "schemas": {
+      "Error": { "type": "object", "properties": { "error": { "type": "string" }, "code": { "type": "string", "description": "Machine-readable code, e.g. AUTH_REQUIRED, NOT_FOUND, INVALID_ARGUMENTS, INSUFFICIENT_CREDITS, DAILY_SPEND_CAP, RATE_LIMIT_EXCEEDED, VALIDATION_ERROR, PREREQUISITE_MISSING." } } },
+      "Pagination": { "type": "object", "properties": { "total": { "type": "integer" }, "limit": { "type": "integer" }, "offset": { "type": "integer" } } },
+      "ReadyLink": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "is_active": { "type": "boolean" }, "created_at": { "type": "string", "format": "date-time" }, "updated_at": { "type": "string", "format": "date-time" } } },
+      "AssessmentConfig": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "hiddenQuestions": { "type": "array", "items": { "type": "string" } }, "isTemplate": { "type": "boolean" }, "created_at": { "type": "string", "format": "date-time" } } },
+      "Job": { "type": "object", "properties": { "jobId": { "type": "string", "format": "uuid" }, "status": { "type": "string", "enum": ["queued", "running", "completed", "failed"] }, "result": { "type": "object" } } }
     }
   }
 }

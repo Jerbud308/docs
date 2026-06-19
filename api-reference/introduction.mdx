@@ -1,33 +1,35 @@
 ---
 title: 'Introduction'
-description: 'Example section for showcasing API endpoints'
+description: 'The Audity Agent API — programmatic, agent-native access to the platform.'
 ---
 
-<Note>
-  If you're not looking to build API reference documentation, you can delete
-  this section by removing the api-reference folder.
-</Note>
+The **Audity Agent API** gives AI operators and integrations the same
+capabilities a consultant has in the app: read client and project data, make
+changes, and run AI generation — over a clean REST surface plus a
+[Model Context Protocol](/api-reference/mcp-overview) endpoint exposing 100+
+tools.
 
-## Welcome
+## Principles
 
-There are two ways to build API documentation: [OpenAPI](https://mintlify.com/docs/api-playground/openapi/setup) and [MDX components](https://mintlify.com/docs/api-playground/mdx/configuration). For the starter kit, we are using the following OpenAPI specification.
+- **Agent-native parity.** Anything a user can do in the UI, a token can do via
+  the API.
+- **Scoped & safe.** Every token carries `read` / `write` / `generate` scopes.
+  Spend caps, per-minute rate limits, and per-job idempotency bound cost and
+  prevent double-charges.
+- **Tenant-isolated.** Every call is scoped to the token owner's data.
 
-<Card
-  title="Plant Store Endpoints"
-  icon="leaf"
-  href="https://github.com/mintlify/starter/blob/main/api-reference/openapi.json"
->
-  View the OpenAPI specification file
+## Get started
+
+<Card title="Quickstart" icon="rocket" href="/api-reference/agent-quickstart">
+  Create a token and make your first call.
 </Card>
 
-## Authentication
+<Card title="MCP Overview" icon="plug" href="/api-reference/mcp-overview">
+  The MCP endpoint and tool catalog.
+</Card>
 
-All API endpoints are authenticated using Bearer tokens and picked up from the specification file.
+## Base URL & auth
 
-```json
-"security": [
-  {
-    "bearerAuth": []
-  }
-]
-```
+All endpoints are served from `https://app.auditynow.com` and authenticated with
+a Personal Access Token (`aky_...`) via `Authorization: Bearer`. Browse the full
+endpoint reference under **Agent API** in the sidebar.
